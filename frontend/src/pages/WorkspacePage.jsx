@@ -1,11 +1,24 @@
-import { useState } from 'react';
-import { FileText, Send, BrainCircuit, CheckCircle2 } from 'lucide-react';
-import MessageBubble from '../components/chat/MessageBubble';
+import { useState } from "react";
+import {
+  FileText,
+  Send,
+  BrainCircuit,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
+import MessageBubble from "../components/chat/MessageBubble";
+import { askTutorApi } from "../api/chatApi";
+
+const SAMPLE_NOTES = `1. Consistent Hashing
+Distributes keys across nodes on a virtual ring so adding or removing a server only remaps K/N keys on average instead of invalidating the entire cache.
+
+2. CAP Theorem
+In the presence of a network partition (P), a distributed system must choose between Consistency (C) and Availability (A).`;
 
 const initialMessages = [
   {
-    role: 'assistant',
-    content: `Welcome! Ask me anything about your uploaded notes, or switch the mode above to adjust how deeply I explain concepts.
+    role: "assistant",
+    content: `Welcome! Ask me anything about your uploaded notes, or switch the mode above (**ELI5**, **Standard**, **Deep Dive**) to adjust how I explain concepts.
 
 For example, in distributed systems, replication lag can be modeled as:
 $$\\text{Lag}(t) = R_{\\text{write}}(t) - R_{\\text{replicate}}(t)$$
@@ -22,22 +35,44 @@ function getNode(hash, ringKeys) {
   },
 ];
 
-export default function WorkspacePage({ level }) {
-  const [input, setInput] = useState('');
+export default function WorkspacePage({
+  level,
+  topicTitle = "System Design & Distributed Systems",
+}) {
+  const [input, setInput] = useState("");
   const [messages, setMessages] = useState(initialMessages);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSend = (e) => {
+  const handleSend = async (e) => {
     e.preventDefault();
-    if (!input.trim()) return;
+    const trimmed = input.trim();
+    if (!trimmed || isLoading) return;
 
-    const userMsg = { role: 'user', content: input };
-    const placeholderReply = {
-      role: 'assistant',
-      content: `**[${level.toUpperCase()} mode]** You asked: *"${input}"*\n\nNext step: we will initialize the \`backend/\` folder with Express + \`@google/genai\` so real answers come back here.`,
-    };
+    const userMsg = { role: "user", content: trimmed };
+    setMessages((prev) => [...prev, userMsg]);
+    setInput("");
+    setIsLoading(true);
 
-    setMessages((prev) => [...prev, userMsg, placeholderReply]);
-    setInput('');
+    try {
+      const { reply } = await askTutorApi({
+        question: trimmed,
+        topic: topicTitle,
+        level,
+        contextText: SAMPLE_NOTES,
+      });
+
+      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.error ||
+        "Could not reach the backend server. Check that Express is running on port 5000 and GEMINI_API_KEY is valid.";
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: `**Error:** ${errorMsg}` },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -77,6 +112,15 @@ export default function WorkspacePage({ level }) {
           {messages.map((msg, idx) => (
             <MessageBubble key={idx} role={msg.role} content={msg.content} />
           ))}
+
+          {isLoading && (
+            <div className="flex justify-start">
+              <div className="flex items-center gap-2 rounded-2xl px-4 py-3 text-sm bg-white border border-slate-200 text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                <span>Thinking...</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Chat Input */}
@@ -88,12 +132,14 @@ export default function WorkspacePage({ level }) {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            disabled={isLoading}
             placeholder="Ask a question about this document..."
-            className="flex-1 text-sm bg-slate-100 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="flex-1 text-sm bg-slate-100 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
           />
           <button
             type="submit"
-            className="p-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-colors cursor-pointer"
+            disabled={isLoading}
+            className="p-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white rounded-xl transition-colors cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </button>
