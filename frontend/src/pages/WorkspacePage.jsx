@@ -5,9 +5,14 @@ import {
   BrainCircuit,
   CheckCircle2,
   Loader2,
+  RotateCw,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 import MessageBubble from "../components/chat/MessageBubble";
 import { askTutorApi } from "../api/chatApi";
+import { fetchFlashcardsApi } from "../api/studyToolsApi";
 
 const initialMessages = [
   {
@@ -33,6 +38,20 @@ export default function WorkspacePage({ level, material }) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState(initialMessages);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Flashcards state
+  const [cards, setCards] = useState([]);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [loadingCards, setLoadingCards] = useState(false);
+  const [flashcardError, setFlashcardError] = useState("");
+
+  const studyPayload = {
+    topic: material?.title || "General Study",
+    level,
+    contextText: material?.content || "",
+    count: 5,
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -65,6 +84,25 @@ export default function WorkspacePage({ level, material }) {
       setIsLoading(false);
     }
   };
+
+  const handleGenerateFlashcards = async () => {
+    setLoadingCards(true);
+    setFlashcardError("");
+    setIsFlipped(false);
+    setCardIndex(0);
+    try {
+      const generated = await fetchFlashcardsApi(studyPayload);
+      setCards(generated);
+    } catch (err) {
+      console.error("Flashcard generation failed:", err);
+      setFlashcardError(
+        err.response?.data?.error || "Could not generate flashcards.",
+      );
+    } finally {
+      setLoadingCards(false);
+    }
+  };
+  const activeCard = cards[cardIndex];
 
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-slate-50">
@@ -138,30 +176,98 @@ export default function WorkspacePage({ level, material }) {
             <span className="text-xs font-semibold text-indigo-700 flex items-center gap-1.5">
               <BrainCircuit className="w-4 h-4" /> Flashcards Deck
             </span>
-            <span className="text-xs text-slate-500">5 due</span>
+            <span className="text-xs text-slate-500">
+              {cards.length > 0 ? `${cardIndex + 1}/${cards.length}` : "0/0"}
+            </span>
+            {cards.length > 0 && (
+              <button
+                onClick={handleGenerateFlashcards}
+                disabled={loadingCards}
+                title="Regenerate flashcards"
+                className="p-1 text-indigo-600 hover:bg-indigo-100 rounded cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${loadingCards ? "animate-spin" : ""}`}
+                />
+              </button>
+            )}
           </div>
-          <p className="text-xs text-slate-600">
-            Auto-generated key terms from your active study material.
-          </p>
-          <button className="w-full mt-2 py-1.5 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 cursor-pointer">
-            Review Cards
-          </button>
+          {cards.length === 0 ? (
+            <>
+              <p className="text-xs text-slate-600">
+                Generate key concept cards from your active study material.
+              </p>
+              {flashcardError && (
+                <p role="alert" className="text-xs text-rose-600">
+                  {flashcardError}
+                </p>
+              )}
+              <button
+                onClick={handleGenerateFlashcards}
+                disabled={loadingCards}
+                className="w-full py-1.5 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {loadingCards && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                {loadingCards ? "Generating..." : "Generate Flashcards"}
+              </button>
+            </>
+          ) : (
+            <div className="space-y-2.5">
+              <div
+                onClick={() => setIsFlipped((prev) => !prev)}
+                className="min-h-[105px] p-3 rounded-lg bg-white border border-indigo-200 flex flex-col justify-between cursor-pointer hover:border-indigo-400 transition-colors"
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">
+                  {isFlipped ? "Answer" : "Prompt — click to flip"}
+                </span>
+                <p className="text-xs text-slate-800 font-medium my-1.5 leading-relaxed">
+                  {isFlipped ? activeCard.back : activeCard.front}
+                </p>
+                <span className="text-[10px] text-slate-400 flex items-center gap-1 self-end">
+                  <RotateCw className="w-3 h-3" /> Flip
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => {
+                    setIsFlipped(false);
+                    setCardIndex(
+                      (prev) => (prev - 1 + cards.length) % cards.length,
+                    );
+                  }}
+                  className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 text-slate-600" />
+                </button>
+                <button
+                  onClick={() => {
+                    setIsFlipped(false);
+                    setCardIndex((prev) => (prev + 1) % cards.length);
+                  }}
+                  className="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-600" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Quick Quiz Widget */}
+        {/* Quick Quiz Placeholder for Next Step */}
         <div className="p-4 rounded-xl border border-slate-200 bg-teal-50/50 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-teal-700 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> Quick Quiz
             </span>
-            <span className="text-xs text-slate-500">5 MCQs</span>
+            <span className="text-xs text-slate-500">Coming next</span>
           </div>
           <p className="text-xs text-slate-600">
-            Test your understanding with AI-graded questions.
+            Multiple-choice practice questions will be added right after
+            flashcards work.
           </p>
-          <button className="w-full mt-2 py-1.5 text-xs font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-500 cursor-pointer">
-            Start Quiz
-          </button>
         </div>
       </aside>
     </div>

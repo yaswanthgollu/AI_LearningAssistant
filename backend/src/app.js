@@ -4,6 +4,7 @@ import rateLimit from "express-rate-limit";
 import multer from "multer";
 import chatRoutes from "./routes/chatRoutes.js";
 import materialRoutes from "./routes/materialRoutes.js";
+import studyToolsRoutes from "./routes/studyToolsRoutes.js";
 
 const app = express();
 
@@ -26,6 +27,8 @@ const apiLimiter = rateLimit({
 app.use("/api/chat", apiLimiter, chatRoutes);
 // Mount the material routes
 app.use("/api/materials", materialRoutes);
+// Mount the study tools routes
+app.use('/api/study-tools', apiLimiter, studyToolsRoutes);
 
 // api health check endpoint
 app.get("/api/health", (req, res) => {

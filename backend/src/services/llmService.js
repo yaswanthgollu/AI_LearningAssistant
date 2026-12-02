@@ -1,3 +1,4 @@
+import { Type } from "@google/genai";
 import { ai } from "../config/gemini.js";
 
 const LEVEL_INSTRUCTIONS = {
@@ -42,4 +43,35 @@ End with one brief check-for-understanding question or next-step suggestion.`;
   });
 
   return response.text;
+}
+
+export async function generateFlashcards({
+  topic = "General Study",
+  level = "intermediate",
+  contextText = "",
+  count = 5,
+}) {
+  const model = level === "deep" ? "gemini-3.8-flash" : "gemini-3.5-flash-lite";
+  const sourceText = contextText.slice(0, 12000);
+  const systemInstruction = `Create ${count} concise, high-value study flashcards for "${topic}" at a ${level} level based on the source below. Each card must have a clear "front" prompt/term and a focused "back" explanation.\n\n${sourceText}`;
+  const response = await ai.models.generateContent({
+    model,
+    contents: systemInstruction,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            front: { type: Type.STRING },
+            back: { type: Type.STRING },
+          },
+          required: ["front", "back"],
+        },
+      },
+      temperature: 0.5,
+    },
+  });
+  return JSON.parse(response.text);
 }
