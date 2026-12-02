@@ -1,36 +1,46 @@
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
+import multer from "multer";
 import chatRoutes from "./routes/chatRoutes.js";
+import materialRoutes from "./routes/materialRoutes.js";
 
 const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  })
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+  }),
 );
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: "2mb" }));
 
 const apiLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 25, // 25 requests per minute per IP
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many requests. Please wait a moment and try again.' },
+  message: { error: "Too many requests. Please wait a moment and try again." },
 });
 
-app.use('/api/chat', apiLimiter, chatRoutes);
+// Mount the chat routes with the rate limiter
+app.use("/api/chat", apiLimiter, chatRoutes);
+// Mount the material routes
+app.use("/api/materials", materialRoutes);
 
 // api health check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'AI learning assistant is running.' });
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", message: "AI learning assistant is running." });
 });
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Internal Server Error' });
+  console.error("Server Error:", err);
+  if (err instanceof multer.MulterError) {
+    return res.status(400).json({ error: `Upload error: ${err.message}` });
+  }
+  res.status(err.status || 500).json({
+    error: err.message || "Internal Server Error",
+  });
 });
 
 export default app;

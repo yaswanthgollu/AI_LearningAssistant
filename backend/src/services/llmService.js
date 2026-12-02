@@ -7,8 +7,6 @@ const LEVEL_INSTRUCTIONS = {
   deep: "Provide a rigorous deep dive: cover edge cases, trade-offs, underlying mechanics, math/code where helpful, and subtle pitfalls.",
 };
 
-// Route Deep Dive to Gemini 3.8 Flash for maximum reasoning,
-// and ELI5/Standard to Gemini 3.5 Flash-Lite for fast responses & high free quota.
 const MODEL_BY_LEVEL = {
   eli5: "gemini-3.5-flash-lite",
   intermediate: "gemini-3.5-flash-lite",

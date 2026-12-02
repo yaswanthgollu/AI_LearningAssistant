@@ -9,12 +9,6 @@ import {
 import MessageBubble from "../components/chat/MessageBubble";
 import { askTutorApi } from "../api/chatApi";
 
-const SAMPLE_NOTES = `1. Consistent Hashing
-Distributes keys across nodes on a virtual ring so adding or removing a server only remaps K/N keys on average instead of invalidating the entire cache.
-
-2. CAP Theorem
-In the presence of a network partition (P), a distributed system must choose between Consistency (C) and Availability (A).`;
-
 const initialMessages = [
   {
     role: "assistant",
@@ -35,10 +29,7 @@ function getNode(hash, ringKeys) {
   },
 ];
 
-export default function WorkspacePage({
-  level,
-  topicTitle = "System Design & Distributed Systems",
-}) {
+export default function WorkspacePage({ level, material }) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState(initialMessages);
   const [isLoading, setIsLoading] = useState(false);
@@ -56,9 +47,9 @@ export default function WorkspacePage({
     try {
       const { reply } = await askTutorApi({
         question: trimmed,
-        topic: topicTitle,
+        topic: material?.title || "General Study",
         level,
-        contextText: SAMPLE_NOTES,
+        contextText: material?.content || "",
       });
 
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
@@ -79,30 +70,21 @@ export default function WorkspacePage({
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-slate-50">
       {/* Left Pane: Study Document Viewer (4 cols) */}
       <section className="hidden lg:flex lg:col-span-4 flex-col border-r border-slate-200 bg-white overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2 text-sm font-medium text-slate-700">
-          <FileText className="w-4 h-4 text-rose-500" />
-          <span>System_Design_Notes.pdf</span>
+        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-sm font-medium text-slate-700">
+          <div className="flex items-center gap-2 truncate">
+            <FileText className="w-4 h-4 text-rose-500 shrink-0" />
+            <span className="truncate">
+              {material?.fileName || "Study_Notes.txt"}
+            </span>
+          </div>
+          {material?.charCount && (
+            <span className="text-[11px] text-slate-400 shrink-0">
+              {material.charCount.toLocaleString()} chars
+            </span>
+          )}
         </div>
-        <div className="p-5 overflow-y-auto text-sm text-slate-600 space-y-4 leading-relaxed">
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-            <h3 className="font-semibold text-slate-800 mb-1">
-              1. Consistent Hashing
-            </h3>
-            <p>
-              Distributes keys across nodes on a virtual ring so adding or
-              removing a server only remaps K/N keys on average instead of
-              invalidating the entire cache.
-            </p>
-          </div>
-          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-            <h3 className="font-semibold text-slate-800 mb-1">
-              2. CAP Theorem
-            </h3>
-            <p>
-              In the presence of a network partition (P), a distributed system
-              must choose between Consistency (C) and Availability (A).
-            </p>
-          </div>
+        <div className="p-5 overflow-y-auto text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">
+          {material?.content}
         </div>
       </section>
 
