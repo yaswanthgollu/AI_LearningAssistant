@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import MessageBubble from "../components/chat/MessageBubble";
 import { askTutorApi } from "../api/chatApi";
-import { fetchFlashcardsApi } from "../api/studyToolsApi";
+import { fetchFlashcardsApi, fetchQuizApi } from "../api/studyToolsApi";
 
 const initialMessages = [
   {
@@ -45,6 +45,14 @@ export default function WorkspacePage({ level, material }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [loadingCards, setLoadingCards] = useState(false);
   const [flashcardError, setFlashcardError] = useState("");
+
+  // Quiz state
+  const [questions, setQuestions] = useState([]);
+  const [qIndex, setQIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [score, setScore] = useState(0);
+  const [quizCompleted, setQuizCompleted] = useState(false);
+  const [loadingQuiz, setLoadingQuiz] = useState(false);
 
   const studyPayload = {
     topic: material?.title || "General Study",
@@ -102,7 +110,42 @@ export default function WorkspacePage({ level, material }) {
       setLoadingCards(false);
     }
   };
+
+  const handleGenerateQuiz = async () => {
+    setLoadingQuiz(true);
+    setQIndex(0);
+    setSelectedOption(null);
+    setScore(0);
+    setQuizCompleted(false);
+    try {
+      const generated = await fetchQuizApi(studyPayload);
+      setQuestions(generated);
+    } catch (err) {
+      console.error("Quiz generation failed:", err);
+    } finally {
+      setLoadingQuiz(false);
+    }
+  };
+
+  const handleSelectAnswer = (idx) => {
+    if (selectedOption !== null) return;
+    setSelectedOption(idx);
+    if (idx === questions[qIndex]?.correctIndex) {
+      setScore((prev) => prev + 1);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (qIndex + 1 < questions.length) {
+      setQIndex((prev) => prev + 1);
+      setSelectedOption(null);
+    } else {
+      setQuizCompleted(true);
+    }
+  };
+
   const activeCard = cards[cardIndex];
+  const activeQuestion = questions[qIndex];
 
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-slate-50">
@@ -256,18 +299,103 @@ export default function WorkspacePage({ level, material }) {
           )}
         </div>
 
-        {/* Quick Quiz Placeholder for Next Step */}
-        <div className="p-4 rounded-xl border border-slate-200 bg-teal-50/50 space-y-2">
+        {/* Quick Quiz Widget */}
+        <div className="p-4 rounded-xl border border-slate-200 bg-teal-50/50 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-teal-700 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> Quick Quiz
             </span>
-            <span className="text-xs text-slate-500">Coming next</span>
+            <span className="text-xs text-slate-500">
+              {questions.length > 0
+                ? `${qIndex + 1}/${questions.length}`
+                : "5 MCQs"}
+            </span>
           </div>
-          <p className="text-xs text-slate-600">
-            Multiple-choice practice questions will be added right after
-            flashcards work.
-          </p>
+
+          {questions.length === 0 ? (
+            <>
+              <p className="text-xs text-slate-600">
+                Test your understanding with AI-generated multiple-choice
+                questions.
+              </p>
+              <button
+                onClick={handleGenerateQuiz}
+                disabled={loadingQuiz}
+                className="w-full py-1.5 text-xs font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-500 disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {loadingQuiz && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                {loadingQuiz ? "Building Quiz..." : "Start Quiz"}
+              </button>
+            </>
+          ) : quizCompleted ? (
+            <div className="space-y-2.5 text-center py-1">
+              <p className="text-xs font-semibold text-slate-800">
+                Quiz Complete! Score: {score} / {questions.length}
+              </p>
+              <button
+                onClick={handleGenerateQuiz}
+                disabled={loadingQuiz}
+                className="w-full py-1.5 text-xs font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-500 cursor-pointer"
+              >
+                New Quiz
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <p className="text-xs font-medium text-slate-800 leading-snug">
+                {activeQuestion.question}
+              </p>
+
+              <div className="space-y-1.5">
+                {activeQuestion.options.map((opt, idx) => {
+                  const isChosen = selectedOption === idx;
+                  const isCorrect = activeQuestion.correctIndex === idx;
+                  let style =
+                    "bg-white border-slate-200 text-slate-700 hover:border-teal-400";
+
+                  if (selectedOption !== null) {
+                    if (isCorrect) {
+                      style =
+                        "bg-emerald-50 border-emerald-500 text-emerald-800 font-medium";
+                    } else if (isChosen) {
+                      style = "bg-rose-50 border-rose-500 text-rose-800";
+                    } else {
+                      style = "bg-white border-slate-200 text-slate-400";
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleSelectAnswer(idx)}
+                      disabled={selectedOption !== null}
+                      className={`w-full text-left text-xs p-2 rounded-lg border transition-colors cursor-pointer ${style}`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedOption !== null && (
+                <div className="space-y-2 pt-1">
+                  <p className="text-[11px] text-slate-600 bg-white/80 p-2 rounded-lg border border-slate-200">
+                    {activeQuestion.explanation}
+                  </p>
+                  <button
+                    onClick={handleNextQuestion}
+                    className="w-full py-1.5 text-xs font-medium bg-teal-600 text-white rounded-lg hover:bg-teal-500 cursor-pointer"
+                  >
+                    {qIndex + 1 < questions.length
+                      ? "Next Question"
+                      : "See Score"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </aside>
     </div>

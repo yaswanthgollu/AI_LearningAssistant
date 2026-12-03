@@ -75,3 +75,42 @@ export async function generateFlashcards({
   });
   return JSON.parse(response.text);
 }
+
+
+export async function generateQuiz({
+  topic = "General Study",
+  level = "intermediate",
+  contextText = "",
+  count = 5,
+}) {
+  const model = level === "deep" ? "gemini-3.8-flash" : "gemini-3.5-flash-lite";
+  const sourceText = contextText.slice(0, 12000);
+  const systemInstruction = `Create ${count} multiple-choice quiz questions for "${topic}" at a ${level} level based on the source below. Each question should have 4 answer options, with one correct answer clearly indicated.\n\n${sourceText}`;
+  const response = await ai.models.generateContent({
+    model,
+    contents: systemInstruction,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: { type: Type.STRING },
+          options: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            minItems: 4,
+            maxItems: 4
+          },
+          correctIndex: { type: Type.INTEGER },
+          explaination: { type: Type.STRING }
+        },
+        required: ["question", "options", "correctIndex", "explaination"]
+      },
+    },
+    temperature: 0.5,
+  },
+  });
+  return JSON.parse(response.text);
+}

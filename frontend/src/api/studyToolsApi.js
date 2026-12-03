@@ -17,5 +17,16 @@ export async function fetchFlashcardsApi({
     contextText,
     count,
   });
-  return data.flashcards || []; // { flashcards: [...] }
+  return data.flashcards || []; // res = { flashcards: [...] }
+}
+
+
+export async function fetchQuizApi({ topic, level, contextText, count = 5 }) {
+    const { data } = await apiClient.post("/study-tools/quiz", {
+        topic,
+        level,
+        contextText,
+        count,
+    });
+    return data.quiz || []; // res = { quiz: [...] }
 }
