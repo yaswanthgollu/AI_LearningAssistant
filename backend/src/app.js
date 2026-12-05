@@ -5,6 +5,7 @@ import multer from "multer";
 import chatRoutes from "./routes/chatRoutes.js";
 import materialRoutes from "./routes/materialRoutes.js";
 import studyToolsRoutes from "./routes/studyToolsRoutes.js";
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
 
@@ -29,6 +30,8 @@ app.use("/api/chat", apiLimiter, chatRoutes);
 app.use("/api/materials", materialRoutes);
 // Mount the study tools routes
 app.use('/api/study-tools', apiLimiter, studyToolsRoutes);
+// Mount auth routes
+app.use("/api/auth", authRoutes);
 
 // api health check endpoint
 app.get("/api/health", (req, res) => {
