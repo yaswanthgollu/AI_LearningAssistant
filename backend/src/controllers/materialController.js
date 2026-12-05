@@ -18,6 +18,7 @@ export async function uploadMaterial(req, res, next) {
     const title = req.file.originalname.replace(/\.[^/.]+$/, "");
 
     const savedMaterial = await Material.create({
+      userId: req.userId,
       title,
       fileName: parsed?.fileName || req.file.originalname,
       mimeType: parsed?.mimeType || req.file.mimetype,
@@ -40,7 +41,7 @@ export async function uploadMaterial(req, res, next) {
 
 export async function listMaterials(req, res, next) {
   try {
-    const materials = await Material.find()
+    const materials = await Material.find({ userId: req.userId })
       .sort({ createdAt: -1 })
       .select("title fileName charCount content createdAt");
     res.json({ materials });
