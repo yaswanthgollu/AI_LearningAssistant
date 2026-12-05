@@ -16,7 +16,7 @@ const navItems = [
   { id: 'progress', label: 'Progress', icon: TrendingUp },
 ];
 
-export default function Sidebar({ activeTab, setActiveTab, onOpenUpload }) {
+export default function Sidebar({ activeTab, setActiveTab, onOpenUpload, materials=[], activeMaterialId, onSelectMaterial }) {
   return (
     <aside className="w-64 bg-slate-900 text-slate-200 flex flex-col justify-between h-screen shrink-0 border-r border-slate-800">
       {/* Brand Header */}
@@ -53,20 +53,45 @@ export default function Sidebar({ activeTab, setActiveTab, onOpenUpload }) {
         </nav>
 
         {/* Quick Library Shortcut */}
-        <div className="px-6 pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+        <div className="px-3 pt-3 flex-1 overflow-y-auto">
+          <p className="px-3 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
             Recent Notes
           </p>
-          <ul className="space-y-1.5 text-sm text-slate-400">
-            <li className="flex items-center gap-2 truncate hover:text-slate-200 cursor-pointer">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
-              System Design Notes.pdf
-            </li>
-            <li className="flex items-center gap-2 truncate hover:text-slate-200 cursor-pointer">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
-              DSA Graph Patterns
-            </li>
-          </ul>
+          { materials.length === 0 ? (
+            <p className="px-3 text-xs text-slate-500 italic">
+              No uploaded documents yet
+            </p>
+          ): (
+            <ul className="space-y-1">
+              {materials.map((doc) => {
+                const docId = doc.id || doc._id;
+                const isActive = docId === activeMaterialId;
+
+                return (
+                  <li key={docId}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectMaterial?.(doc)}
+                      title={doc.fileName || doc.title}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-slate-800/90 text-white font-medium"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/40"}`}
+                        >
+                          <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  isActive ? "bg-emerald-400" : "bg-slate-600"
+                }`}
+              />
+              <span className="truncate">
+                {doc.fileName || doc.title}
+              </span>
+                        </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
 

@@ -74,7 +74,7 @@ export default function UploadModal({ isOpen, onClose, onUploaded }) {
           )}
 
           {error && (
-            <p className="text-xs text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">
+            <p className="text-xs text-rose-600 bg-rose-50 px-3 py-2 rounded-lg break-all max-h-40 overflow-y-auto">
               {error}
             </p>
           )}

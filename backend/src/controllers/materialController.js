@@ -1,18 +1,62 @@
-import { extractTextFromFile } from "../services/pdfService.js";
+import Material from '../models/Material.js';
+import { extractTextFromFile } from '../services/pdfService.js';
 
 export async function uploadMaterial(req, res, next) {
   try {
-    const result = await extractTextFromFile(req.file);
+    if (!req.file) {
+      return res.status(400).json({ error: 'No study file uploaded.' });
+    }
+
+    const parsed = await extractTextFromFile(req.file);
+    const extractedText =
+      typeof parsed === 'string' ? parsed : parsed?.extractedText || '';
+    const charCount =
+      typeof parsed === 'object' && typeof parsed?.charCount === 'number'
+        ? parsed.charCount
+        : extractedText.length;
+
+    const title = req.file.originalname.replace(/\.[^/.]+$/, '');
+
+    const savedMaterial = await Material.create({
+      title,
+      fileName: parsed?.fileName || req.file.originalname,
+      mimeType: parsed?.mimeType || req.file.mimetype,
+      content: extractedText,
+      charCount,
+    });
 
     res.status(201).json({
-      id: Date.now().toString(),
-      title: result.fileName.replace(/\.(pdf|txt|md)$/i, ""),
-      fileName: result.fileName,
-      charCount: result.charCount,
-      content: result.extractedText,
+      id: savedMaterial._id,
+      title: savedMaterial.title,
+      fileName: savedMaterial.fileName,
+      charCount: savedMaterial.charCount,
+      content: savedMaterial.content,
+      createdAt: savedMaterial.createdAt,
     });
   } catch (error) {
-    error.status = error.status || 400;
+    next(error);
+  }
+}
+
+export async function listMaterials(req, res, next) {
+  try {
+    const materials = await Material.find()
+      .sort({ createdAt: -1 })
+      .select('title fileName charCount content createdAt');
+    res.json({ materials });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getMaterialById(req, res, next) {
+  try {
+    const material = await Material.findById(req.params.id);
+    if(!material) {
+      return res.status(404).json({ error: 'Material not found.' });
+    }
+    res.json({ material });
+  } catch (error) {
     next(error);
   }
 }

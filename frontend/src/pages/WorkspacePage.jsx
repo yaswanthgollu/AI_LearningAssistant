@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FileText,
   Send,
@@ -11,7 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import MessageBubble from "../components/chat/MessageBubble";
-import { askTutorApi } from "../api/chatApi";
+import { askTutorApi, fetchChatSessionApi } from "../api/chatApi";
 import { fetchFlashcardsApi, fetchQuizApi } from "../api/studyToolsApi";
 
 const initialMessages = [
@@ -37,6 +37,7 @@ function getNode(hash, ringKeys) {
 export default function WorkspacePage({ level, material }) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState(initialMessages);
+  const [sessionId, setSessionId] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Flashcards state
@@ -61,6 +62,33 @@ export default function WorkspacePage({ level, material }) {
     count: 5,
   };
 
+  const rawId = material?._id || material?.id || null;
+  const materialId =
+    typeof rawId === "string" && /^[0-9a-fA-F]{24}$/.test(rawId) ? rawId : null;
+
+  // Fetch or create a chat session when the material changes
+  useEffect(() => {
+    let isActive = true;
+
+    async function loadSession() {
+      try {
+        const data = await fetchChatSessionApi(materialId);
+        if (!isActive) return;
+
+        setSessionId(data.sessionId || null);
+        setMessages(data.messages.length > 0 ? data.messages : initialMessages);
+      } catch (error) {
+        console.error("Error fetching chat session:", error);
+      }
+    }
+
+    loadSession();
+
+    return () => {
+      isActive = false;
+    };
+  }, [materialId]);
+
   const handleSend = async (e) => {
     e.preventDefault();
     const trimmed = input.trim();
@@ -72,14 +100,28 @@ export default function WorkspacePage({ level, material }) {
     setIsLoading(true);
 
     try {
-      const { reply } = await askTutorApi({
+      const response = await askTutorApi({
         question: trimmed,
-        topic: material?.title || "General Study",
+        topic: studyPayload.topic,
         level,
-        contextText: material?.content || "",
+        contextText: studyPayload.contextText,
+        materialId,
+        sessionId,
       });
 
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      if (response.sessionId) {
+        setSessionId(response.sessionId);
+      }
+
+      setMessages(
+        response.messages && response.messages.length > 0
+          ? response.messages
+          : [
+              ...messages,
+              { role: "user", content: trimmed },
+              { role: "assistant", content: response.reply },
+            ],
+      );
     } catch (err) {
       const errorMsg =
         err.response?.data?.error ||

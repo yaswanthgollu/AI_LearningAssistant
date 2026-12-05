@@ -7,12 +7,20 @@ const apiClient = axios.create({
   },
 });
 
-export async function askTutorApi({ question, topic, level, contextText }) {
-  const response = await apiClient.post("/chat/ask", {
+export async function askTutorApi({ question, topic='General Study', level='intermediate', contextText='', materialId=null, sessionId=null }) {
+  const { data } = await apiClient.post("/chat/ask", {
     question,
     topic,
     level,
     contextText,
+    materialId,
+    sessionId
   });
-  return response.data; // { reply: "..." }
+  return data; // { reply: "...", sessionId: "...", messages: [...] }
+}
+
+export async function fetchChatSessionApi(materialId = null){
+  const params = materialId ? { materialId } : {};
+  const { data } = await apiClient.get('/chat/session', { params});
+  return data; // { sessionId: "...", messages: [...] }
 }

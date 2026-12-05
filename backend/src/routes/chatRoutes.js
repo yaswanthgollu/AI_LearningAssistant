@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import { askTutor } from '../controllers/chatController.js';
+import { askTutor, getChatSession } from '../controllers/chatController.js';
 
 const router = Router();
 
+router.get('/session', getChatSession);
 router.post('/ask', askTutor);
 
 export default router;

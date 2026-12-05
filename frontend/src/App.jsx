@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "./components/layout/Sidebar";
 import TopBar from "./components/layout/TopBar";
 import WorkspacePage from "./pages/WorkspacePage";
 import UploadModal from "./components/materials/UploadModal";
+import { listMaterialsApi } from "./api/materialApi";
 
 const DEFAULT_MATERIAL = {
   id: "default-notes",
@@ -18,11 +19,48 @@ In the presence of a network partition (P), a distributed system must choose bet
 export default function App() {
   const [activeTab, setActiveTab] = useState("chat");
   const [level, setLevel] = useState("intermediate");
+  const [materials, setMaterials] = useState([]);
   const [activeMaterial, setActiveMaterial] = useState(DEFAULT_MATERIAL);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
 
+  // 1. Hydrate saved Materials from MongoDB when the app loads
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadSavedMaterials() {
+      try {
+        const saved = await listMaterialsApi();
+        if(!isMounted || saved.length ===0) return;
+
+        const normalized = saved.map((item) => ({
+          ...item,
+          id: item.id || item._id, // Normalize the ID field
+        }));
+
+        setMaterials(normalized);
+        setActiveMaterial(normalized[0]); //Most recent uploaded document
+
+      } catch (error) {
+        console.error("Error loading saved materials:", error);
+      }
+
+    }
+
+    loadSavedMaterials();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const handleMaterialUploaded = (newMaterial) => {
-    setActiveMaterial(newMaterial);
+    const normalized = {
+      ...newMaterial,
+      id: newMaterial.id || newMaterial._id, // Normalize the ID field
+    };
+
+    setMaterials((prev) => [normalized,...prev]);
+    setActiveMaterial(normalized);
   };
 
   return (
@@ -31,6 +69,14 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenUpload={() => setIsUploadOpen(true)}
+        materials={materials}
+        activeMaterialId = {activeMaterial?.id}
+        onSelectMaterial={
+          (material) => {
+            setActiveMaterial(material);
+            setActiveTab("chat"); // Switches back to workspace view if you were on another tab
+          }
+        }
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
