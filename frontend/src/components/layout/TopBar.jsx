@@ -1,4 +1,4 @@
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function TopBar({
   topicTitle,
@@ -6,13 +6,37 @@ export default function TopBar({
   setLevel,
   user,
   onLogout,
+  isSidebarOpen,
+  setIsSidebarOpen,
 }) {
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4 shrink-0">
-      {/* Topic Title */}
-      <h1 className="text-base font-semibold text-slate-900 truncate">
-        {topicTitle}
-      </h1>
+    <header
+      className={`h-16 bg-white border-b border-slate-200 pr-6 ${
+        isSidebarOpen ? "pl-1" : "pl-6"
+      } flex items-center justify-between gap-4 shrink-0`}
+    >
+      {/* Left: Sidebar Toggle + Topic Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={() => setIsSidebarOpen((open) => !open)}
+          title={isSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-label={isSidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-expanded={isSidebarOpen}
+          aria-controls="app-sidebar"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+        >
+          {isSidebarOpen ? (
+            <ChevronLeft className="w-4 h-4" />
+          ) : (
+            <ChevronRight className="w-4 h-4" />
+          )}
+        </button>
+
+        <h1 className="text-base font-semibold text-slate-900 truncate">
+          {topicTitle}
+        </h1>
+      </div>
 
       {/* Right Controls: Difficulty Level + User & Logout */}
       <div className="flex items-center gap-3 shrink-0">

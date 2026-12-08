@@ -26,6 +26,7 @@ export default function App() {
   const [materials, setMaterials] = useState([]);
   const [activeMaterial, setActiveMaterial] = useState(DEFAULT_MATERIAL);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // 1. Hydrate saved Materials from MongoDB when user signs in or reloads
   useEffect(() => {
@@ -106,17 +107,19 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900">
-      <Sidebar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        onOpenUpload={() => setIsUploadOpen(true)}
-        materials={materials}
-        activeMaterialId={activeMaterial?.id}
-        onSelectMaterial={(material) => {
-          setActiveMaterial(material);
-          setActiveTab("chat"); // Switches back to workspace view if you were on another tab
-        }}
-      />
+      {isSidebarOpen && (
+        <Sidebar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          onOpenUpload={() => setIsUploadOpen(true)}
+          materials={materials}
+          activeMaterialId={activeMaterial?.id}
+          onSelectMaterial={(material) => {
+            setActiveMaterial(material);
+            setActiveTab("chat"); // Switches back to workspace view if you were on another tab
+          }}
+        />
+      )}
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar
@@ -125,6 +128,8 @@ export default function App() {
           setLevel={setLevel}
           user={user}
           onLogout={handleLogout}
+          isSidebarOpen={isSidebarOpen}
+          setIsSidebarOpen={setIsSidebarOpen}
         />
         <WorkspacePage
           level={level}

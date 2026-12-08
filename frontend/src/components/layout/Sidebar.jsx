@@ -18,7 +18,7 @@ const navItems = [
 
 export default function Sidebar({ activeTab, setActiveTab, onOpenUpload, materials=[], activeMaterialId, onSelectMaterial }) {
   return (
-    <aside className="w-64 bg-slate-900 text-slate-200 flex flex-col justify-between h-screen shrink-0 border-r border-slate-800">
+    <aside id="app-sidebar" className="w-64 bg-slate-900 text-slate-200 flex flex-col justify-between h-screen shrink-0 border-r border-slate-800">
       {/* Brand Header */}
       <div>
         <div className="flex items-center gap-2.5 px-6 py-5 border-b border-slate-800">
