@@ -17,20 +17,15 @@ import { fetchFlashcardsApi, fetchQuizApi } from "../api/studyToolsApi";
 const initialMessages = [
   {
     role: "assistant",
-    content: `Welcome! Ask me anything about your uploaded notes, or switch the mode above (**ELI5**, **Standard**, **Deep Dive**) to adjust how I explain concepts.
+    content: `Hi! I can help you understand your study material. Ask a question about the current material, request a summary, or ask me to explain something in simpler words.
 
-For example, in distributed systems, replication lag can be modeled as:
-$$\\text{Lag}(t) = R_{\\text{write}}(t) - R_{\\text{replicate}}(t)$$
+Here are a few things you can ask:
+- What are the main ideas?
+- Can you explain this in simpler words?
+- Can you give me an example?
+- Quiz me on this topic.
 
-And here is a quick helper snippet for consistent hashing ring lookup:
-\`\`\`javascript
-function getNode(hash, ringKeys) {
-  for (const key of ringKeys) {
-    if (hash <= key) return key;
-  }
-  return ringKeys[0];
-}
-\`\`\``,
+Use the explanation level above to choose how detailed my answers should be.`,
   },
 ];
 

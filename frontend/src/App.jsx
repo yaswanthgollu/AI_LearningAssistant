@@ -8,14 +8,22 @@ import UploadModal from "./components/materials/UploadModal";
 import { listMaterialsApi } from "./api/materialApi";
 
 const DEFAULT_MATERIAL = {
-  id: "default-notes",
-  title: "System Design & Distributed Systems",
-  fileName: "System_Design_Notes.txt",
-  content: `1. Consistent Hashing
-Distributes keys across nodes on a virtual ring so adding or removing a server only remaps K/N keys on average instead of invalidating the entire cache.
+  id: "ai-general-knowledge-sample",
+  title: "Artificial Intelligence",
+  fileName: "Artificial_Intelligence.txt",
+  content: `Artificial Intelligence: General Knowledge
 
-2. CAP Theorem
-In the presence of a network partition (P), a distributed system must choose between Consistency (C) and Availability (A).`,
+What is Artificial Intelligence?
+Artificial intelligence (AI) is the field of creating computer systems that can perform tasks such as recognizing patterns, understanding language, making predictions, and helping with decisions. AI systems do not necessarily think or feel like people.
+
+Machine Learning
+Machine learning is a type of AI in which a computer learns patterns from examples or data instead of being given a separate rule for every situation. The quality and variety of the data can affect how well the system works.
+
+Generative AI
+Generative AI creates new content, such as text, images, audio, or code, based on patterns learned during training. A large language model is a kind of generative AI that produces text by predicting likely next pieces of text from its input and prior context.
+
+Limitations and Responsible Use
+AI can make mistakes, reflect biases in its data, or provide answers that sound confident but are incorrect. Important information should be checked against reliable sources, and sensitive personal information should be handled carefully.`,
 };
 
 export default function App() {
